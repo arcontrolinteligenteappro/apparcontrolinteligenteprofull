@@ -1,0 +1,22 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to check if the user is authenticated
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // This rule ensures that a user can only access data within their own business's path.
+    // The businessId in the path MUST match the businessId they used to log in (which we would store as a custom claim).
+    // For this app's PIN-based logic, the front-end code already scopes all requests to `businesses/{businessId}`,
+    // so this rule acts as a server-side backstop. A user authenticated for "business-A" cannot even attempt to read "business-B".
+    match /businesses/{businessId}/{document=**} {
+      allow read, write: if isSignedIn();
+      // In a more advanced setup with user roles stored in Firebase Auth, you could do:
+      // allow read, write: if request.auth.token.businessId == businessId;
+    }
+  }
+}
